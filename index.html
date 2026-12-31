@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UNO Royal — Friends Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+  <style>
+    :root {
+      --rail-glow: rgba(250, 204, 21, 0.35);
+    }
+    body {
+      margin: 0;
+      background-color: #050a14;
+      color: #ffffff;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+
+    @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spin-slow-reverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes spotlight-spin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+    @keyframes foil-sweep {
+      0% { background-position: -180% 0%; }
+      100% { background-position: 280% 0%; }
+    }
+    @keyframes action-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes action-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.16); } }
+    @keyframes card-land {
+      0% { transform: scale(1.55) rotate(-16deg) translateY(-42px); opacity: 0.25; }
+      55% { transform: scale(0.95) rotate(3deg) translateY(3px); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg) translateY(0); opacity: 1; }
+    }
+    @keyframes ring-ping {
+      0% { transform: scale(0.86); opacity: 0.9; }
+      100% { transform: scale(1.62); opacity: 0; }
+    }
+    @keyframes draw-deal {
+      0% { transform: translate(var(--from-x, 0px), var(--from-y, -230px)) scale(0.58) rotate(-28deg); opacity: 0; }
+      65% { opacity: 1; }
+      100% { transform: translate(0px, 0px) scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes uno-wave {
+      0%, 100% { transform: translateY(0px) rotate(-1.8deg) scale(1); }
+      25% { transform: translateY(-4px) rotate(2deg) scale(1.03); }
+      50% { transform: translateY(1px) rotate(-1.4deg) scale(0.99); }
+      75% { transform: translateY(-3px) rotate(1.6deg) scale(1.03); }
+    }
+    @keyframes uno-wave-idle {
+      0%, 100% { transform: translateY(0px) rotate(-0.6deg); }
+      50% { transform: translateY(-2px) rotate(0.6deg); }
+    }
+    @keyframes uno-sheen {
+      0% { transform: translateX(-140%) skewX(-22deg); }
+      100% { transform: translateX(260%) skewX(-22deg); }
+    }
+    @keyframes toast-pop {
+      0% { opacity: 0; transform: translate(-50%, 12px) scale(0.85); }
+      15% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+      80% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -18px) scale(0.94); }
+    }
+    @keyframes screen-shake {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      20% { transform: translate3d(-7px, 4px, 0); }
+      40% { transform: translate3d(7px, -4px, 0); }
+      60% { transform: translate3d(-5px, -2px, 0); }
+      80% { transform: translate3d(4px, 3px, 0); }
+    }
+    @keyframes confetti-fall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0.85; }
+    }
+    @keyframes crown-drop {
+      0% { transform: translateY(-48px) scale(0.6) rotate(-14deg); opacity: 0; }
+      70% { transform: translateY(4px) scale(1.1) rotate(5deg); opacity: 1; }
+      100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes bubble-pop {
+      0% { opacity: 0; transform: translate(-50%, 8px) scale(0.75); }
+      15% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+      85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -12px) scale(0.9); }
+    }
+
+    .orbit-cw { animation: spin-slow 12s linear infinite; }
+    .orbit-ccw { animation: spin-slow-reverse 12s linear infinite; }
+    .spotlight-rays { animation: spotlight-spin 22s linear infinite; }
+    .discard-land { animation: card-land 0.36s cubic-bezier(0.22, 1.35, 0.36, 1) forwards; }
+    .discard-ring { animation: ring-ping 0.6s ease-out forwards; }
+    .draw-fly-in { animation: draw-deal 0.44s cubic-bezier(0.18, 0.9, 0.32, 1.15) backwards; }
+    .uno-wavy-active { animation: uno-wave 1.5s ease-in-out infinite; }
+    .uno-wavy-idle { animation: uno-wave-idle 3.2s ease-in-out infinite; }
+    .uno-sheen-bar { animation: uno-sheen 2.1s ease-in-out infinite; }
+    .toast-anim { animation: toast-pop 2.2s ease-out forwards; }
+    .shake-hit { animation: screen-shake 0.36s ease-in-out; }
+    .crown-drop { animation: crown-drop 0.65s cubic-bezier(0.2, 1.3, 0.3, 1) forwards; }
+    .bubble-pop { animation: bubble-pop 2.5s ease-out forwards; }
+    .action-spin { animation: action-spin 5s linear infinite; transform-box: fill-box; transform-origin: center; }
+    .action-pulse { animation: action-pulse 1.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+    .foil-sweep {
+      background: linear-gradient(115deg, transparent 25%, rgba(255,255,255,0.45) 45%, rgba(250,204,21,0.35) 50%, rgba(56,189,248,0.35) 55%, transparent 75%);
+      background-size: 240% 100%;
+      animation: foil-sweep 3.2s ease-in-out infinite;
+      mix-blend-mode: screen;
+    }
+    .grain-overlay {
+      background-image: radial-gradient(rgba(255,255,255,0.12) 0.6px, transparent 0.6px);
+      background-size: 4px 4px;
+      opacity: 0.22;
+    }
+    .royal-card-face {
+      background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(226,232,240,.94) 48%, rgba(148,163,184,.9));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), inset 0 -7px 16px rgba(15,23,42,.16), 0 10px 22px rgba(0,0,0,.28);
+    }
+    .royal-card-frame { box-shadow: inset 0 0 0 2px rgba(255,255,255,.72), inset 0 0 0 5px rgba(15,23,42,.18); }
+    .royal-card-label { letter-spacing: .18em; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+    .royal-card-gem { background: linear-gradient(135deg,#fff7ad 0%,#fbbf24 42%,#92400e 100%); box-shadow: 0 1px 5px rgba(0,0,0,.45), inset 0 1px 1px rgba(255,255,255,.9); }
+    .card-edge-stack {
+      box-shadow:
+        1px 1px 0 #e2e8f0,
+        2px 2px 0 #cbd5e1,
+        3px 4px 0 #64748b,
+        5px 7px 0 #0f172a,
+        0 14px 28px rgba(0, 0, 0, 0.68);
+    }
+    .ink-outline {
+      text-shadow:
+        -1.5px -1.5px 0 #090d16,
+         1.5px -1.5px 0 #090d16,
+        -1.5px  1.5px 0 #090d16,
+         1.5px  1.5px 0 #090d16,
+         0 3px 6px rgba(0,0,0,0.85);
+    }
+    .table-perspective {
+      transform: perspective(1150px) rotateX(8deg);
+      transform-style: preserve-3d;
+    }
+    .hand-scroll::-webkit-scrollbar { height: 6px; }
+    .hand-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 999px; }
+    .hand-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 999px; }
+
+    /* Royal Chaos visual upgrade */
+    .royal-home { background: radial-gradient(ellipse at 50% 0%, #4c1d6b 0%, #17102d 36%, #070914 78%); position:relative; isolation:isolate; }
+    .royal-home:before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.22; background-image:radial-gradient(#f6d58b 1px,transparent 1px); background-size:34px 34px; mask-image:linear-gradient(to bottom,#000,transparent 85%); }
+    .royal-panel { background:linear-gradient(145deg,rgba(44,27,58,.97),rgba(8,12,27,.98)); border:1px solid rgba(230,184,92,.55); box-shadow:0 25px 80px rgba(0,0,0,.65),inset 0 1px rgba(255,255,255,.09),0 0 35px rgba(168,85,247,.13); position:relative; }
+    .royal-panel:before { content:""; position:absolute; inset:7px; border:1px solid rgba(245,200,105,.15); border-radius:23px; pointer-events:none; }
+    .royal-title { background:linear-gradient(100deg,#fff4bd,#eab85a 42%,#fff0b0 70%,#b7791f); color:transparent; background-clip:text; filter:drop-shadow(0 3px 8px rgba(0,0,0,.7)); }
+    .royal-avatar-pick { background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(15,23,42,.8)); border:1px solid rgba(226,184,96,.28); box-shadow:inset 0 1px rgba(255,255,255,.12),0 5px 12px rgba(0,0,0,.25); }
+    .royal-avatar-pick.selected { border-color:#fcd36b; background:linear-gradient(145deg,rgba(245,158,11,.35),rgba(88,28,135,.5)); box-shadow:0 0 0 2px rgba(251,191,36,.28),0 0 22px rgba(251,191,36,.3); }
+    .royal-modal-backdrop { background:rgba(2,4,12,.82); backdrop-filter:blur(12px); }
+    .royal-wild-panel { background:radial-gradient(ellipse at 50% -10%,#51306c,#171327 50%,#090b18 100%); border:1px solid rgba(245,198,103,.7); box-shadow:0 30px 100px rgba(0,0,0,.8),0 0 55px rgba(168,85,247,.2),inset 0 1px rgba(255,255,255,.14); }
+    .royal-wild-panel:after { content:""; position:absolute; inset:7px; border:1px solid rgba(245,198,103,.2); border-radius:24px; pointer-events:none; }
+    .royal-modal-crown { color:#f6d37a; font-size:30px; line-height:1; text-shadow:0 0 18px rgba(251,191,36,.55); margin-bottom:9px; }
+    .royal-colour-choice { position:relative; overflow:hidden; box-shadow:inset 0 1px 2px rgba(255,255,255,.45),inset 0 -12px 20px rgba(0,0,0,.25),0 8px 20px rgba(0,0,0,.35); }
+    .royal-colour-choice:after { content:""; position:absolute; inset:5px; border:1px solid rgba(255,255,255,.3); border-radius:12px; pointer-events:none; }
+    .royal-choice-red { background:radial-gradient(circle at 25% 15%,#ffb0a0,#e11d48 48%,#650b24); }
+    .royal-choice-blue { background:radial-gradient(circle at 25% 15%,#b7e8ff,#2563eb 48%,#101b55); }
+    .royal-choice-green { background:radial-gradient(circle at 25% 15%,#bbf7d0,#059669 48%,#06402d); }
+    .royal-choice-yellow { background:radial-gradient(circle at 25% 15%,#fff7bd,#e9a20b 48%,#713b08); }
+    .turn-seat-active { animation: royal-turn-pulse 1.8s ease-in-out infinite; position:relative; }
+    .turn-seat-active:after { content:"YOUR TURN"; position:absolute; top:-11px; left:50%; transform:translateX(-50%); padding:3px 10px; border-radius:999px; background:linear-gradient(90deg,#f59e0b,#fde68a,#f59e0b); color:#241307; font-size:8px; font-weight:1000; letter-spacing:.16em; white-space:nowrap; box-shadow:0 0 16px rgba(251,191,36,.55); }
+    @keyframes royal-turn-pulse { 0%,100% { filter:brightness(1); } 50% { filter:brightness(1.22); } }
+    .hand-scroll { position:relative; isolation:isolate; }
+    .hand-scroll [data-card-drag="active"] { z-index:9999 !important; will-change:transform; }
+    .hand-scroll button { backface-visibility:hidden; transform-style:preserve-3d; }
+    .discard-land { z-index:5; }
+    /* Premium interaction polish */
+    .royal-home { background-color:#080713; background-image:radial-gradient(ellipse at 50% -12%,rgba(124,58,237,.42),transparent 48%),radial-gradient(ellipse at 0% 55%,rgba(190,24,93,.16),transparent 38%),radial-gradient(ellipse at 100% 75%,rgba(37,99,235,.16),transparent 38%),linear-gradient(155deg,#100b20,#050711 72%); }
+    .royal-panel { border-radius:30px; backdrop-filter:blur(18px); }
+    .royal-title { font-family:Georgia,'Times New Roman',serif; font-weight:900; letter-spacing:-.045em; }
+    .royal-avatar-pick { border-radius:19px; transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease; }
+    .royal-avatar-pick:hover { transform:translateY(-3px) scale(1.045); }
+    .royal-avatar-pick.selected { transform:translateY(-3px) scale(1.06); }
+    .royal-wild-premium { background-image:radial-gradient(ellipse at 50% 0%,rgba(168,85,247,.34),transparent 48%),linear-gradient(145deg,#21102f,#0a0b18 72%); }
+    .royal-decree-divider { display:flex; align-items:center; gap:10px; color:rgba(251,213,133,.7); font-size:8px; letter-spacing:.24em; font-weight:900; margin:-8px 0 14px; }
+    .royal-decree-divider:before,.royal-decree-divider:after { content:''; height:1px; flex:1; background:linear-gradient(90deg,transparent,rgba(245,198,103,.55)); }
+    .royal-decree-divider:after { transform:scaleX(-1); }
+    .royal-choice-premium { border-width:2px; border-color:rgba(255,255,255,.58); border-radius:18px; }
+    .royal-choice-premium:before { content:''; position:absolute; inset:9px; border:1px solid rgba(255,255,255,.22); border-radius:11px; pointer-events:none; }
+    .royal-choice-premium span { position:relative; z-index:2; text-shadow:0 2px 7px rgba(0,0,0,.6); }
+    .royal-choice-red { background-image:radial-gradient(circle at 25% 12%,#ffc5b8,#f43f5e 42%,#650b24 100%); }
+    .royal-choice-blue { background-image:radial-gradient(circle at 25% 12%,#c5efff,#3b82f6 42%,#101b55 100%); }
+    .royal-choice-green { background-image:radial-gradient(circle at 25% 12%,#c4f9d5,#10b981 42%,#06402d 100%); }
+    .royal-choice-yellow { background-image:radial-gradient(circle at 25% 12%,#fff9c8,#fbbf24 42%,#713b08 100%); }
+    .turn-seat-active { outline:2px solid rgba(255,220,125,.85); outline-offset:3px; filter:brightness(1.18); }
+    .turn-seat-active:after { content:'✦ ACTIVE TURN ✦'; font-size:9px; padding:4px 12px; }
+    .hand-scroll { isolation:auto; overflow-y:visible; }
+    .hand-scroll [data-card-drag='active'] { z-index:2147483000 !important; position:relative; }
+    .hand-scroll [data-card-drag='active'] { transition:none !important; }
+    .hand-scroll button { transition:transform .11s ease-out,filter .11s ease-out; }
+    .royal-modal-backdrop { z-index:2147483600; }
+    @media (prefers-reduced-motion: reduce) { .turn-seat-active,.uno-wavy-active,.foil-sweep { animation:none !important; } }
+    @media (prefers-reduced-motion: reduce) { .turn-seat-active { animation:none; } }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:14px;">
+      Loading UNO Royal — Friends Edition...
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('error', (e) => {
+      const root = document.getElementById('root');
+      if (root && !root.dataset.mounted) {
+        root.innerHTML = '<div style="padding:24px;color:#fca5a5;font-family:monospace;white-space:pre-wrap;">Startup Error: ' + (e.message || e) + '</div>';
+      }
+    });
+  </script>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      onSnapshot,
+      updateDoc,
+      runTransaction,
+    } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: 'AIzaSyAahOz0s6pETD4GjdA90liRC31VEYqNCZg',
+      authDomain: 'uno-with-friends-e73fd.firebaseapp.com',
+      projectId: 'uno-with-friends-e73fd',
+      storageBucket: 'uno-with-friends-e73fd.firebasestorage.app',
+      messagingSenderId: '865585276946',
+      appId: '1:865585276946:web:4498cbf464018dd92050cb',
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    window.__UNO_FIREBASE__ = {
+      db: getFirestore(app),
+      auth,
+      doc,
+      setDoc,
+      getDoc,
+      onSnapshot,
+      updateDoc,
+      runTransaction,
+    };
+    signInAnonymously(auth)
+      .then(() => window.dispatchEvent(new Event('uno-firebase-ready')))
+      .catch((error) => { window.__UNO_FIREBASE_ERROR__ = error.message || 'Anonymous sign-in failed.'; window.dispatchEvent(new CustomEvent('uno-firebase-error', { detail: window.__UNO_FIREBASE_ERROR__ })); });
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // Optional artwork overrides:
+    // Drop your images into ./assets/ (or paste base64 data URIs) to automatically use them.
+    // Any missing or failed image gracefully falls back to the built-in Royal SVG/foil card art.
+    const CARD_ART = {
+      back: './assets/card-back.webp',
+      red: './assets/red-royal.webp',
+      blue: './assets/blue-royal.webp',
+      green: './assets/green-royal.webp',
+      yellow: './assets/yellow-royal.webp',
+      'blue-reverse': './assets/blue-reverse.webp',
+      'red-draw2': './assets/red-draw2.webp',
+      'wild-draw4': './assets/wild-draw4.webp',
+    };
+
+    const TURN_SECONDS = 30;
+    const COLORS = ['red', 'blue', 'green', 'yellow'];
+    const COLOR_ORDER = { red: 0, yellow: 1, green: 2, blue: 3, wild: 4 };
+    const VALUE_ORDER = {
+      '0': 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
+      skip: 10, reverse: 11, draw2: 12, wild: 13, draw4: 14,
+    };
+
+    const COLOR_STYLES = {
+      red: {
+        bg: 'bg-[radial-gradient(circle_at_30%_22%,#ff8a7a_0%,#ef233c_46%,#7f0718_100%)]',
+        hex: '#ef4444',
+        glow: 'shadow-[0_0_55px_rgba(239,68,68,0.5)]',
+      },
+      blue: {
+        bg: 'bg-[radial-gradient(circle_at_30%_22%,#7dd3fc_0%,#2563eb_48%,#0c2461_100%)]',
+        hex: '#3b82f6',
+        glow: 'shadow-[0_0_55px_rgba(59,130,246,0.5)]',
+      },
+      green: {
+        bg: 'bg-[radial-gradient(circle_at_30%_22%,#86efac_0%,#059669_48%,#063b29_100%)]',
+        hex: '#10b981',
+        glow: 'shadow-[0_0_55px_rgba(16,185,129,0.5)]',
+      },
+      yellow: {
+        bg: 'bg-[radial-gradient(circle_at_30%_22%,#fef08a_0%,#f59e0b_48%,#78350f_100%)]',
+        hex: '#f59e0b',
+        glow: 'shadow-[0_0_55px_rgba(245,158,11,0.5)]',
+      },
+      wild: {
+        bg: 'bg-[radial-gradient(circle_at_30%_22%,#334155_0%,#0f172a_55%,#020617_100%)]',
+        hex: '#facc15',
+        glow: 'shadow-[0_0_50px_rgba(250,204,21,0.35)]',
+      },
+    };
+
+    const THEMES = {
+      royal: {
+        label: 'Royal Felt',
+        bg: 'bg-[radial-gradient(ellipse_at_center,#143a2e_0%,#0a1929_58%,#04070e_100%)]',
+        rail: 'border-amber-400/35',
+      },
+      neon: {
+        label: 'Neon Arcade',
+        bg: 'bg-[radial-gradient(ellipse_at_center,#2e1065_0%,#0f172a_58%,#030712_100%)]',
+        rail: 'border-fuchsia-400/40',
+      },
+      velvet: {
+        label: 'Velvet Lounge',
+        bg: 'bg-[radial-gradient(ellipse_at_center,#4c0519_0%,#180914_58%,#050206_100%)]',
+        rail: 'border-rose-300/35',
+      },
+      sunset: {
+        label: 'Sunset Patio',
+        bg: 'bg-[radial-gradient(ellipse_at_center,#431407_0%,#171326_58%,#05050b_100%)]',
+        rail: 'border-orange-300/35',
+      },
+    };
+
+    const AVATARS = [
+      { id: 'deal_cat', label: 'Deal Cat', ring: '#facc15', glow: 'rgba(250,204,21,0.55)', bg: 'radial-gradient(circle at 35% 30%, #92400e, #1e1b4b)' },
+      { id: 'cool_duck', label: 'Cool Duck', ring: '#4ade80', glow: 'rgba(74,222,128,0.55)', bg: 'radial-gradient(circle at 35% 30%, #15803d, #052e16)' },
+      { id: 'shock_doge', label: 'Shock Doge', ring: '#f87171', glow: 'rgba(248,113,113,0.55)', bg: 'radial-gradient(circle at 35% 30%, #b91c1c, #450a0a)' },
+      { id: 'boba_frog', label: 'Boba Frog', ring: '#c084fc', glow: 'rgba(192,132,252,0.55)', bg: 'radial-gradient(circle at 35% 30%, #6d28d9, #1e1b4b)' },
+      { id: 'laugh_cat', label: 'Point Cat', ring: '#38bdf8', glow: 'rgba(56,189,248,0.55)', bg: 'radial-gradient(circle at 35% 30%, #0369a1, #082f49)' },
+      { id: 'cool_panda', label: 'Boss Panda', ring: '#a855f7', glow: 'rgba(168,85,247,0.55)', bg: 'radial-gradient(circle at 35% 30%, #4c1d95, #0f172a)' },
+      { id: 'lol_cat', label: 'LOL Cat', ring: '#fbbf24', glow: 'rgba(251,191,36,0.55)', bg: 'radial-gradient(circle at 35% 30%, #b45309, #271505)' },
+      { id: 'ghost_bro', label: 'Ghost Bro', ring: '#60a5fa', glow: 'rgba(96,165,250,0.6)', bg: 'radial-gradient(circle at 50% 65%, #2563eb, #090d16)' },
+      { id: 'king_penguin', label: 'King Penguin', ring: '#22c55e', glow: 'rgba(34,197,94,0.55)', bg: 'radial-gradient(circle at 35% 30%, #166534, #052e16)' },
+      { id: 'hoodie_cat', label: 'Hoodie Cat', ring: '#e879f9', glow: 'rgba(232,121,249,0.55)', bg: 'radial-gradient(circle at 35% 30%, #701a75, #1e1b4b)' },
+    ];
+    const AVATAR_MAP = Object.fromEntries(AVATARS.map((a) => [a.id, a]));
+
+    const BOT_PROFILES = [
+      { name: 'Bot Gremlin', avatar: 'shock_doge', vibe: 'Chaos' },
+      { name: 'Bot Baron', avatar: 'king_penguin', vibe: 'Calculator' },
+      { name: 'Bot Shade', avatar: 'deal_cat', vibe: 'Cold-Blooded' },
+    ];
+
+    const CHAT_PHRASES = [
+      'GG!',
+      'Not today 😈',
+      'UNO incoming 🔥',
+      'Mercy!! 😭',
+      'Pure luck 💀',
+      'Run it back!',
+    ];
+
+    const REACTION_EMOJIS = ['GG', 'RIGGED', '🔥', '🤡', '👑', '💀'];
+
+    const generateCode = () => {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let res = '';
+      for (let i = 0; i < 5; i++) res += chars[Math.floor(Math.random() * chars.length)];
+      return res;
+    };
+    const generateId = () => Math.random().toString(36).substring(2, 10);
+    const shuffle = (arr) => {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+    const createDeck = () => {
+      const deck = [];
+      let idCounter = 0;
+      for (const color of COLORS) {
+        deck.push({ id: `${color}-0-${idCounter++}`, color, value: '0' });
+        for (let i = 1; i <= 9; i++) {
+          deck.push({ id: `${color}-${i}-${idCounter++}`, color, value: String(i) });
+          deck.push({ id: `${color}-${i}-${idCounter++}`, color, value: String(i) });
+        }
+        for (const action of ['skip', 'reverse', 'draw2']) {
+          deck.push({ id: `${color}-${action}-${idCounter++}`, color, value: action });
+          deck.push({ id: `${color}-${action}-${idCounter++}`, color, value: action });
+        }
+      }
+      for (let i = 0; i < 4; i++) {
+        deck.push({ id: `wild-${idCounter++}`, color: 'wild', value: 'wild' });
+        deck.push({ id: `wild4-${idCounter++}`, color: 'wild', value: 'draw4' });
+      }
+      return shuffle(deck);
+    };
+    const formatCardValue = (val) => (
+      val === 'skip' ? '⊘' : val === 'reverse' ? '⇄' : val === 'draw2' ? '+2' : val === 'draw4' ? '+4' : val === 'wild' ? '★' : val
+    );
+    const sortHandCards = (hand) =>
+      [...hand].sort((a, b) =>
+        COLOR_ORDER[a.color] !== COLOR_ORDER[b.color]
+          ? COLOR_ORDER[a.color] - COLOR_ORDER[b.color]
+          : (VALUE_ORDER[a.value] ?? 99) - (VALUE_ORDER[b.value] ?? 99)
+      );
+    const playSound = (type, muted) => {
+      if (muted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        const now = ctx.currentTime;
+        const freqs =
+          type === 'slam' ? [180, 58] :
+          type === 'play' ? [360, 740] :
+          type === 'draw' ? [250, 145] :
+          type === 'uno' ? [523, 880] :
+          [523, 1046];
+        osc.type = type === 'uno' || type === 'slam' ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(freqs[0], now);
+        osc.frequency.exponentialRampToValueAtTime(freqs[1], now + (type === 'win' ? 0.45 : 0.16));
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + (type === 'win' ? 0.5 : 0.2));
+        osc.start(now); osc.stop(now + (type === 'win' ? 0.5 : 0.2));
+      } catch (e) {}
+    };
+
+    const drawFromDeck = (deck, discardPile, count) => {
+      let d = [...deck], disc = [...discardPile]; const drawn = [];
+      for (let i = 0; i < count; i++) {
+        if (!d.length) { if (disc.length <= 1) break; const top = disc.pop(); d = shuffle(disc); disc = [top]; }
+        drawn.push(d.pop());
+      }
+      return { drawn, deck: d, discardPile: disc };
+    };
+
+    const isPlayable = (card, topCard, currentColor, drawStack, stackingEnabled) => {
+      if (!topCard) return false;
+      if (drawStack > 0) {
+        if (!stackingEnabled) return false;
+        if (topCard.value === 'draw2') return card.value === 'draw2' || card.value === 'draw4';
+        return topCard.value === 'draw4' && card.value === 'draw4';
+      }
+      return card.color === 'wild' || card.color === currentColor || card.value === topCard.value;
+    };
+
+    function RoyalAvatar({ avatarId, size = 'md' }) {
+      const meta = AVATAR_MAP[avatarId];
+      const dims = size === 'xl' ? 'w-24 h-24' : size === 'lg' ? 'w-16 h-16' : size === 'sm' ? 'w-8 h-8' : 'w-11 h-11';
+      if (!meta) {
+        return <div className={`${dims} rounded-full bg-slate-800 border-2 border-amber-400 flex items-center justify-center text-xl shrink-0`}>{avatarId || '👑'}</div>;
+      }
+      return (
+        <div
+          className={`${dims} rounded-full p-[3px] shrink-0 relative select-none`}
+          title={meta.label}
+          style={{ background: `linear-gradient(135deg, #fef08a, ${meta.ring})`, boxShadow: `0 0 18px ${meta.glow}` }}
+        >
+          <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center" style={{ background: meta.bg }}>
+            <svg viewBox="0 0 100 100" className="w-full h-full">
+              <ellipse cx="50" cy="64" rx="30" ry="26" fill={meta.id === 'cool_duck' ? '#ffffff' : meta.id === 'boba_frog' ? '#22c55e' : meta.id === 'shock_doge' ? '#fcd34d' : meta.id === 'lol_cat' ? '#fde68a' : meta.id === 'king_penguin' ? '#0f172a' : '#f8fafc'} stroke="#0f172a" strokeWidth="3.5" />
+              {meta.id === 'cool_duck' && <ellipse cx="56" cy="70" rx="14" ry="8" fill="#f59e0b" stroke="#0f172a" strokeWidth="2.5" />}
+              {meta.id === 'king_penguin' && (
+                <>
+                  <ellipse cx="50" cy="69" rx="18" ry="17" fill="#ffffff" />
+                  <polygon points="42,63 58,63 50,73" fill="#f59e0b" stroke="#0f172a" strokeWidth="2" />
+                </>
+              )}
+              {meta.id === 'cool_panda' && (
+                <>
+                  <circle cx="25" cy="36" r="10" fill="#0f172a" />
+                  <circle cx="75" cy="36" r="10" fill="#0f172a" />
+                </>
+              )}
+              {meta.id === 'ghost_bro' && <path d="M22 92 Q20 42 50 42 Q80 42 78 92 Z" fill="#f8fafc" stroke="#0f172a" strokeWidth="3.5" />}
+              {meta.id === 'shock_doge' ? (
+                <>
+                  <circle cx="38" cy="56" r="7" fill="#fff" stroke="#0f172a" strokeWidth="2.5" />
+                  <circle cx="62" cy="56" r="7" fill="#fff" stroke="#0f172a" strokeWidth="2.5" />
+                  <circle cx="39" cy="57" r="3" fill="#0f172a" />
+                  <circle cx="61" cy="57" r="3" fill="#0f172a" />
+                  <ellipse cx="50" cy="75" rx="8" ry="11" fill="#991b1b" stroke="#0f172a" strokeWidth="2.5" />
+                </>
+              ) : (
+                <>
+                  <rect x="23" y="52" width="22" height="11" rx="2" fill="#0f172a" stroke="#fff" strokeWidth="1.5" />
+                  <rect x="55" y="52" width="22" height="11" rx="2" fill="#0f172a" stroke="#fff" strokeWidth="1.5" />
+                  <line x1="45" y1="57" x2="55" y2="57" stroke="#0f172a" strokeWidth="3" />
+                  <path d="M42 74 Q50 81 58 74" fill="none" stroke="#0f172a" strokeWidth="3" strokeLinecap="round" />
+                </>
+              )}
+              <path d="M30 33 L35 13 L46 24 L50 9 L54 24 L65 13 L70 33 Z" fill="#facc15" stroke="#78350f" strokeWidth="3.2" strokeLinejoin="round" />
+              <circle cx="50" cy="23" r="2.6" fill="#ef4444" />
+            </svg>
+          </div>
+        </div>
+      );
+    }
+
+    function RoyalMascot({ color, value }) {
+      const isWild = color === 'wild' || value === 'wild' || value === 'draw4';
+      const baseFill = color === 'green' ? '#86efac' : color === 'yellow' ? '#fef08a' : color === 'blue' ? '#bae6fd' : '#fde68a';
+      const capeFill = color === 'blue' ? '#f59e0b' : color === 'green' ? '#15803d' : '#b91c1c';
+      return (
+        <svg viewBox="0 0 120 120" className="w-[84%] h-[84%] drop-shadow-[0_3px_3px_rgba(0,0,0,0.4)]">
+          <path d="M20 116 Q28 74 60 74 Q92 74 100 116 Z" fill={capeFill} stroke="#090d16" strokeWidth="4.2" />
+          <path d="M33 84 Q60 96 87 84" fill="none" stroke="#fef08a" strokeWidth="4" strokeDasharray="6 6" />
+          <ellipse cx="60" cy="65" rx="33" ry="26" fill={baseFill} stroke="#090d16" strokeWidth="4.2" />
+
+          {value === 'reverse' ? (
+            <g className="action-spin">
+              <circle cx="60" cy="58" r="20" fill="none" stroke="#0f172a" strokeWidth="5" strokeDasharray="24 12" />
+            </g>
+          ) : value === 'skip' ? (
+            <g className="action-pulse">
+              <circle cx="60" cy="60" r="22" fill="none" stroke="#dc2626" strokeWidth="5.5" />
+              <line x1="45" y1="45" x2="75" y2="75" stroke="#dc2626" strokeWidth="5.5" strokeLinecap="round" />
+            </g>
+          ) : (
+            <>
+              <rect x="29" y="51" width="24" height="13" rx="3" fill="#0f172a" stroke="#fff" strokeWidth="2" />
+              <rect x="67" y="51" width="24" height="13" rx="3" fill="#0f172a" stroke="#fff" strokeWidth="2" />
+              <line x1="53" y1="57" x2="67" y2="57" stroke="#0f172a" strokeWidth="4" />
+              <path d={value === 'draw4' || value === 'draw2' ? 'M46 74 Q60 88 74 74 Z' : 'M50 73 Q60 81 70 73'} fill={value === 'draw4' || value === 'draw2' ? '#ef4444' : 'none'} stroke="#0f172a" strokeWidth="3.4" strokeLinecap="round" />
+            </>
+          )}
+
+          <path d="M36 33 L42 13 L54 25 L60 9 L66 25 L78 13 L84 33 Z" fill="#facc15" stroke="#78350f" strokeWidth="3.6" strokeLinejoin="round" />
+          <circle cx="60" cy="24" r="3.2" fill="#ef4444" />
+          {isWild && (
+            <g transform="translate(76, 76)" className="action-pulse">
+              <circle cx="16" cy="16" r="18" fill="#090d16" stroke="#facc15" strokeWidth="3.2" />
+              <text x="16" y="22" textAnchor="middle" fill="#facc15" fontSize="14" fontWeight="900">{formatCardValue(value)}</text>
+            </g>
+          )}
+        </svg>
+      );
+    }
+
+    function CardBack({ className = '' }) {
+      const [imgFailed, setImgFailed] = useState(false);
+      const hasArt = !!CARD_ART.back && !imgFailed;
+      return (
+        <div className={`rounded-xl bg-slate-950 border-[2.5px] border-amber-300 card-edge-stack flex items-center justify-center relative overflow-hidden ${className}`}>
+          <div className="grain-overlay absolute inset-0 pointer-events-none z-10" />
+          <div className="foil-sweep absolute inset-0 opacity-45 pointer-events-none z-20" />
+          {hasArt ? (
+            <img
+              src={CARD_ART.back}
+              alt="UNO card back"
+              onError={() => setImgFailed(true)}
+              className="w-full h-full object-cover select-none pointer-events-none"
+            />
+          ) : (
+            <div className="relative z-10 w-[78%] h-[56%] rounded-[50%] bg-gradient-to-br from-red-600 via-amber-400 to-blue-600 -rotate-[22deg] border-2 border-amber-200 flex items-center justify-center">
+              <span className="font-black text-white text-[10px] sm:text-xs tracking-tighter ink-outline">UNO</span>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function UnoCard({
+      card,
+      displayColor,
+      size = 'md',
+      playable = false,
+      dimmed = false,
+      isNewlyDrawn = false,
+      drawIndex = 0,
+      tiltAngle = 0,
+      onClick,
+      onSwipePlay,
+      onDragStateChange,
+    }) {
+      const effectiveColor = card.color === 'wild' ? (displayColor || 'wild') : card.color;
+      const cs = COLOR_STYLES[effectiveColor] || COLOR_STYLES.wild;
+      const valText = formatCardValue(card.value);
+      const isWildFoil = card.color === 'wild' || card.value === 'draw4' || card.value === 'draw2';
+      const dims = size === 'lg' ? 'w-24 h-36 sm:w-28 sm:h-42' : 'w-[70px] h-[106px] sm:w-[90px] sm:h-[136px] md:w-[98px] md:h-[148px]';
+
+      const artKey = `${card.color}-${card.value}`;
+      const [imgFailed, setImgFailed] = useState(false);
+      const specialArt = card.value === 'draw4' ? CARD_ART['wild-draw4']
+        : card.value === 'draw2' && card.color === 'red' ? CARD_ART['red-draw2']
+        : card.value === 'reverse' && card.color === 'blue' ? CARD_ART['blue-reverse'] : null;
+      const artSrc = !imgFailed ? (specialArt || (card.color === 'wild' ? '' : CARD_ART[card.color] || '')) : '';
+
+      const dragRef = useRef(null);
+      const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
+      const [foilPos, setFoilPos] = useState({ x: 50, y: 50 });
+
+      const resetDrag = () => {
+        dragRef.current = null;
+        setDrag({ x: 0, y: 0, active: false });
+        if (onDragStateChange) onDragStateChange(false);
+      };
+
+      const handlePointerDown = (e) => {
+        if (!playable) return;
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        dragRef.current = { startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, moved: false };
+        setDrag({ x: 0, y: 0, active: true });
+        if (onDragStateChange) onDragStateChange(true);
+      };
+
+      const handlePointerMove = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const px = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+        const py = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+        if (!dragRef.current || !playable) { setFoilPos({ x: px, y: py }); return; }
+        const dx = e.clientX - dragRef.current.startX;
+        const dy = e.clientY - dragRef.current.startY;
+        const moved = dragRef.current.moved || Math.hypot(dx, dy) > 8;
+        dragRef.current.dx = dx;
+        dragRef.current.dy = dy;
+        dragRef.current.moved = moved;
+        setDrag({ x: dx, y: dy, active: true });
+      };
+
+      const handlePointerUp = () => {
+        if (!dragRef.current) return;
+        const { dx, dy, moved } = dragRef.current;
+        resetDrag();
+        if (!playable) return;
+        const ready = dy < -60 || Math.hypot(dx, dy) > 92;
+        if (ready && onSwipePlay) onSwipePlay(card);
+        else if (!moved && onClick) onClick(card);
+      };
+
+      const rotZ = drag.active ? Math.max(-24, Math.min(24, drag.x * 0.16)) : tiltAngle;
+      const rotX = drag.active ? Math.max(-18, Math.min(18, -drag.y * 0.12)) : 4;
+      const rotY = drag.active ? Math.max(-18, Math.min(18, drag.x * 0.12)) : (foilPos.x - 50) * 0.14;
+      const launchReady = drag.active && (drag.y < -60 || Math.hypot(drag.x, drag.y) > 92);
+
+      return (
+        <div
+          className={`relative shrink-0 ${drag.active ? 'z-[9999]' : ''} ${isNewlyDrawn ? 'draw-fly-in' : ''}`}
+          style={isNewlyDrawn ? { '--from-x': `${-110 + drawIndex * 28}px`, '--from-y': '-220px', animationDelay: `${drawIndex * 75}ms` } : undefined}
+        >
+          <button
+            type="button"
+            data-card-drag={drag.active ? "active" : "idle"}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={resetDrag}
+            onPointerLeave={() => setFoilPos({ x: 50, y: 50 })}
+            disabled={!playable && !onClick}
+            style={{
+              touchAction: playable ? 'none' : 'auto',
+              willChange: drag.active ? 'transform' : 'auto',
+              transform: drag.active
+                ? `perspective(800px) translate3d(${drag.x}px, ${drag.y - 18}px, 48px) rotateZ(${rotZ * 0.55}deg) scale(${launchReady ? 1.1 : 1.04})`
+                : `perspective(800px) rotateX(${rotX}deg) rotateY(${rotY}deg) rotateZ(${rotZ}deg)`,
+              zIndex: drag.active ? 50 : undefined,
+            }}
+            className={`relative shrink-0 rounded-[18px] sm:rounded-[22px] border-[3px] border-white p-[3px] card-edge-stack royal-card-frame select-none overflow-hidden ${dims} ${cs.bg} ${
+              drag.active
+                ? `transition-none cursor-grabbing ring-4 ${launchReady ? 'ring-emerald-300' : 'ring-amber-300'}`
+                : playable
+                ? 'transition-transform duration-100 ease-out -translate-y-4 sm:-translate-y-5 hover:-translate-y-8 hover:z-30 cursor-grab ring-2 ring-amber-300/90'
+                : dimmed
+                ? 'transition-all duration-150 opacity-55 hover:opacity-80 cursor-not-allowed'
+                : 'transition-all duration-150'
+            }`}
+          >
+            <div className="grain-overlay absolute inset-0 pointer-events-none z-10" />
+            <div
+              className={`absolute inset-0 pointer-events-none z-20 ${isWildFoil ? 'foil-sweep opacity-65' : 'opacity-35'}`}
+              style={{ background: `radial-gradient(circle at ${foilPos.x}% ${foilPos.y}%, rgba(255,255,255,0.65), transparent 60%)` }}
+            />
+
+            {launchReady && (
+              <span className="absolute inset-x-1 top-1/2 -translate-y-1/2 z-30 py-0.5 rounded bg-slate-950/90 border border-emerald-300 text-[9px] font-black text-emerald-300 tracking-wider">
+                PLAY!
+              </span>
+            )}
+
+            {artSrc ? (
+              <>
+                <img
+                  src={artSrc}
+                  alt={`${effectiveColor} ${valText}`}
+                  onError={() => setImgFailed(true)}
+                  className="absolute inset-0 w-full h-full object-cover rounded-[14px] sm:rounded-[18px] select-none pointer-events-none"
+                />
+                {!specialArt && <>
+                  <span className="absolute top-1 left-1.5 z-30 text-sm sm:text-base font-black text-amber-50 ink-outline leading-none">{valText}</span>
+                  <span className="absolute bottom-1 right-1.5 z-30 text-sm sm:text-base font-black text-amber-50 ink-outline rotate-180 leading-none">{valText}</span>
+                  {['skip','reverse','draw2'].includes(card.value) && <span className="absolute bottom-[13%] left-1/2 -translate-x-1/2 z-30 rounded-full border border-amber-200/90 bg-slate-950/75 px-2 py-0.5 text-[8px] sm:text-[9px] font-black tracking-widest text-amber-100 shadow-lg">{card.value === 'skip' ? 'SKIP' : card.value === 'reverse' ? 'REVERSE' : '+2'}</span>}
+                </>}
+              </>
+            ) : (
+              <>
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <div className="relative w-[88%] h-[76%] rounded-[48%] royal-card-face -rotate-[18deg] flex items-center justify-center overflow-hidden border-[3px] border-white/90">
+                    <div className="absolute inset-[5px] rounded-[48%] border border-slate-400/50 pointer-events-none" />
+                    {card.color === 'wild' && !displayColor && (
+                      <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 rotate-[18deg] scale-125 opacity-90">
+                        <div className="bg-gradient-to-br from-red-500 to-red-900" />
+                        <div className="bg-gradient-to-br from-blue-400 to-blue-900" />
+                        <div className="bg-gradient-to-br from-yellow-300 to-amber-700" />
+                        <div className="bg-gradient-to-br from-emerald-400 to-green-900" />
+                      </div>
+                    )}
+                    <div className="relative z-10 w-full h-full flex items-center justify-center rotate-[18deg]">
+                      <RoyalMascot color={effectiveColor} value={card.value} />
+                    </div>
+                    <span className="absolute bottom-[7%] z-20 text-[6px] sm:text-[7px] font-black text-slate-700 royal-card-label">ROYAL DECK</span>
+                  </div>
+                  <span className="absolute top-[27%] right-[9%] z-20 w-2 h-2 rounded-full royal-card-gem border border-amber-100" />
+                </div>
+
+                <span className="absolute top-1 left-1.5 z-20 text-xs sm:text-sm font-black text-white ink-outline leading-none">{valText}</span>
+                <span className="absolute bottom-1 right-1.5 z-20 text-xs sm:text-sm font-black text-white ink-outline rotate-180 leading-none">{valText}</span>
+              </>
+            )}
+          </button>
+        </div>
+      );
+    }
+
+    function UnoWaveButton({ count, calledUno, onClick }) {
+      const needsCall = count === 2 && !calledUno;
+      return (
+        <button
+          type="button"
+          onClick={needsCall ? onClick : undefined}
+          disabled={!needsCall}
+          aria-disabled={!needsCall}
+          className={`relative overflow-hidden px-5 py-1.5 rounded-full font-black text-sm tracking-wider border-2 transition-colors select-none ${
+            needsCall
+              ? 'uno-wavy-active bg-gradient-to-r from-red-600 via-amber-400 to-red-600 text-slate-950 border-white shadow-[0_0_24px_rgba(251,191,36,0.75)] cursor-pointer'
+              : 'uno-wavy-idle bg-slate-900/85 text-slate-400 border-slate-700/90 opacity-65 cursor-not-allowed'
+          }`}
+        >
+          {needsCall && <span className="uno-sheen-bar absolute inset-y-0 w-10 bg-white/55 pointer-events-none" />}
+          <span className="relative z-10 flex items-center gap-1.5">
+            <span>UNO!</span>
+            {!needsCall && (
+              <span className="text-[9px] uppercase tracking-widest px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+                {calledUno ? 'CALLED' : 'CALL BEFORE PLAY'}
+              </span>
+            )}
+          </span>
+        </button>
+      );
+    }
+
+    function OpponentSeat({ opp, isTurn, timeLeft, bubble, onCatch, position, turnStartedAt }) {
+      if (!opp) return null;
+      const canCatch = opp.hand.length === 1 && !opp.calledUno && !!opp.unoMissedTurnStartedAt && opp.unoMissedTurnStartedAt === turnStartedAt;
+      const showBacks = Math.min(opp.hand.length, 6);
+      const pct = Math.max(0, Math.min(100, (timeLeft / TURN_SECONDS) * 100));
+      return (
+        <div className={`relative flex flex-col items-center gap-1.5 p-2.5 sm:p-3 rounded-2xl border backdrop-blur-md transition-all ${
+          isTurn ? 'turn-seat-active bg-gradient-to-br from-amber-300/25 via-slate-800 to-slate-950 border-amber-300 scale-[1.07] shadow-[0_0_0_2px_rgba(251,191,36,.25),0_0_38px_rgba(251,191,36,.65)]' : 'bg-slate-950/80 border-slate-700/70'
+        } ${position === 'side' ? 'w-28 sm:w-36' : 'min-w-[145px] sm:min-w-[180px]'}`}>
+          {bubble && (
+            <div key={bubble.id} className="bubble-pop -top-9 left-1/2 absolute z-40 px-3 py-1 rounded-full bg-white text-slate-950 font-black text-xs whitespace-nowrap shadow-xl border-2 border-amber-400">
+              {bubble.text}
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <RoyalAvatar avatarId={opp.avatar} size="md" />
+            <div className="text-left min-w-0">
+              <div className="font-bold text-xs sm:text-sm truncate max-w-[78px] flex items-center gap-1">
+                <span>{opp.name}</span>
+                {opp.isBot && <span className="text-[9px] px-1 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">BOT</span>}
+              </div>
+              <div className="text-[10px] sm:text-xs text-slate-400 font-semibold">{opp.hand.length} cards</div>
+            </div>
+          </div>
+          {isTurn && (
+            <div className="w-full h-1.5 rounded-full bg-slate-950 overflow-hidden">
+              <div
+                className={`h-full transition-all duration-500 ${timeLeft <= 7 ? 'bg-red-500' : 'bg-amber-400'}`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          )}
+          <div className="flex items-center justify-center -space-x-2.5 h-7">
+            {Array.from({ length: showBacks }).map((_, idx) => (
+              <div key={idx} style={{ transform: `rotate(${(idx - (showBacks - 1) / 2) * 8}deg)` }}>
+                <CardBack className="w-5 h-7 sm:w-6 sm:h-8" />
+              </div>
+            ))}
+          </div>
+          {opp.calledUno && opp.hand.length === 1 && (
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-600 text-white font-black tracking-wider">UNO!</span>
+          )}
+          {canCatch && (
+            <button onClick={() => onCatch(opp.id)} className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-[10px] font-black animate-pulse">
+              Catch! +2
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    function ConfettiShower() {
+      const pieces = Array.from({ length: 28 }).map((_, i) => ({
+        id: i,
+        left: `${(i * 3.7) % 100}%`,
+        delay: `${(i % 7) * 0.25}s`,
+        color: ['#ef4444', '#3b82f6', '#10b981', '#facc15', '#e879f9'][i % 5],
+      }));
+      return (
+        <div className="fixed inset-0 pointer-events-none overflow-hidden z-40">
+          {pieces.map((p) => (
+            <div
+              key={p.id}
+              className="absolute -top-6 w-2.5 h-4 rounded-sm"
+              style={{
+                left: p.left,
+                backgroundColor: p.color,
+                animation: `confetti-fall 3.2s linear ${p.delay} infinite`,
+              }}
+            />
+          ))}
+        </div>
+      );
+    }
+
+    function App() {
+      const [fbReady, setFbReady] = useState(false);
+      const [playerId, setPlayerId] = useState(null);
+      const [nickname, setNickname] = useState(() => localStorage.getItem('uno_nickname') || '');
+      const [avatar, setAvatar] = useState(() => {
+        const saved = localStorage.getItem('uno_avatar');
+        return saved && AVATAR_MAP[saved] ? saved : AVATARS[0].id;
+      });
+      const [joinCode, setJoinCode] = useState(() => (new URLSearchParams(window.location.search).get('room') || '').toUpperCase().slice(0, 5));
+      const [roomCode, setRoomCode] = useState(() => (new URLSearchParams(window.location.search).get('room') || localStorage.getItem('uno_room_code') || '').toUpperCase().slice(0, 5) || null);
+      const [room, setRoom] = useState(null);
+      const [error, setError] = useState('');
+      const [loading, setLoading] = useState(false);
+      const [copied, setCopied] = useState(false);
+      const [muted, setMuted] = useState(false);
+      const [autoSort, setAutoSort] = useState(true);
+      const [theme, setTheme] = useState('royal');
+      const [toast, setToast] = useState(null);
+      const [pendingWildCard, setPendingWildCard] = useState(null);
+      const [swapTargetModal, setSwapTargetModal] = useState(false);
+      const [pendingSevenCard, setPendingSevenCard] = useState(null);
+      const [isDraggingCard, setIsDraggingCard] = useState(false);
+      const [discardAnimKey, setDiscardAnimKey] = useState(0);
+      const [newlyDrawnIds, setNewlyDrawnIds] = useState([]);
+      const [flyingDrafts, setFlyingDrafts] = useState([]);
+      const [shakeTable, setShakeTable] = useState(false);
+      const [timeLeft, setTimeLeft] = useState(TURN_SECONDS);
+      const [chatOpen, setChatOpen] = useState(false);
+      const [bubbles, setBubbles] = useState({});
+      const [reactions, setReactions] = useState([]);
+
+      const prevStatusRef = useRef(null);
+      const prevLogLenRef = useRef(0);
+      const prevTopCardIdRef = useRef(null);
+      const prevHandIdsRef = useRef(new Set());
+      const prevChatIdRef = useRef(null);
+      const timeoutClaimRef = useRef(null);
+      const movePendingRef = useRef(false);
+
+      useEffect(() => {
+        document.getElementById('root').dataset.mounted = '1';
+      }, []);
+
+      useEffect(() => {
+        const onReady = () => {
+          const uid = window.__UNO_FIREBASE__?.auth?.currentUser?.uid;
+          if (!uid) { setError('Firebase sign-in did not return a player ID.'); return; }
+          localStorage.setItem('uno_player_id', uid);
+          setPlayerId(uid);
+          setFbReady(true);
+        };
+        const onError = (event) => setError(`Firebase sign-in failed: ${event.detail || 'Unknown error'}. Enable Anonymous authentication in Firebase.`);
+        if (window.__UNO_FIREBASE__?.auth?.currentUser?.uid) onReady();
+        if (window.__UNO_FIREBASE_ERROR__) setError(`Firebase sign-in failed: ${window.__UNO_FIREBASE_ERROR__}. Enable Anonymous authentication in Firebase.`);
+        window.addEventListener('uno-firebase-ready', onReady);
+        window.addEventListener('uno-firebase-error', onError);
+        return () => {
+          window.removeEventListener('uno-firebase-ready', onReady);
+          window.removeEventListener('uno-firebase-error', onError);
+        };
+      }, []);
+
+      useEffect(() => {
+        if (!roomCode || !fbReady) return;
+        const { db, doc, onSnapshot } = window.__UNO_FIREBASE__;
+        return onSnapshot(doc(db, 'uno_rooms', roomCode), (snap) => {
+          if (!snap.exists()) { localStorage.removeItem('uno_room_code'); setRoomCode(null); setRoom(null); return; }
+          const data = snap.data();
+          setRoom(data);
+
+          const top = data.discardPile?.[data.discardPile.length - 1];
+          if (top && top.id !== prevTopCardIdRef.current) {
+            prevTopCardIdRef.current = top.id;
+            setDiscardAnimKey((k) => k + 1);
+            if (top.value === 'draw4' || top.value === 'draw2') {
+              setShakeTable(true);
+              playSound('slam', muted);
+              setTimeout(() => setShakeTable(false), 380);
+            }
+          }
+
+          if (data.chat && data.chat.id !== prevChatIdRef.current) {
+            prevChatIdRef.current = data.chat.id;
+            setBubbles((prev) => ({ ...prev, [data.chat.senderId]: { id: data.chat.id, text: data.chat.text } }));
+          }
+
+          const meSnap = data.players?.find((p) => p.id === playerId);
+          if (meSnap && data.status === 'playing') {
+            const added = meSnap.hand.filter((c) => !prevHandIdsRef.current.has(c.id));
+            if (added.length > 0 && prevHandIdsRef.current.size > 0) {
+              setNewlyDrawnIds(added.map((c) => c.id));
+              setFlyingDrafts(added.map((c, idx) => ({ key: `${c.id}-${Date.now()}-${idx}`, delay: idx * 75, offsetX: (idx - (added.length - 1) / 2) * 34 })));
+              setTimeout(() => setNewlyDrawnIds([]), 750 + added.length * 80);
+              setTimeout(() => setFlyingDrafts([]), 620 + added.length * 80);
+            }
+            prevHandIdsRef.current = new Set(meSnap.hand.map((c) => c.id));
+          } else if (data.status === 'lobby') {
+            prevHandIdsRef.current = new Set();
+          }
+
+          if (data.log?.length && data.log.length !== prevLogLenRef.current) {
+            const latest = data.log[data.log.length - 1];
+            if (/skipped|reversed|\+2|\+4|UNO!|caught|swapped|rotated|timed out/i.test(latest)) {
+              setToast({ id: Date.now(), text: latest });
+            }
+            prevLogLenRef.current = data.log.length;
+          }
+          if (prevStatusRef.current === 'playing' && data.status === 'finished') playSound('win', muted);
+          prevStatusRef.current = data.status;
+        }, (err) => setError('Connection error: ' + err.message));
+      }, [roomCode, fbReady, muted, playerId]);
+
+      const advanceTurnOnTimeout = async (roomSnapshot) => {
+        if (!roomSnapshot || roomSnapshot.status !== 'playing') return;
+        const claim = `${roomSnapshot.turnStartedAt}-${roomSnapshot.currentPlayerIndex}`;
+        if (timeoutClaimRef.current === claim) return;
+        timeoutClaimRef.current = claim;
+        try {
+          const { db, doc, runTransaction } = window.__UNO_FIREBASE__;
+          const ref = doc(db, 'uno_rooms', roomCode);
+          await runTransaction(db, async (tx) => {
+            const snap = await tx.get(ref);
+            if (!snap.exists()) return;
+            const live = snap.data();
+            if (live.status !== 'playing' || live.hostId !== playerId || live.turnStartedAt !== roomSnapshot.turnStartedAt || live.currentPlayerIndex !== roomSnapshot.currentPlayerIndex) return;
+            const idx = live.currentPlayerIndex;
+            const timedOutPlayer = live.players[idx];
+            const nextIdx = (idx + live.direction + live.players.length) % live.players.length;
+            tx.update(ref, {
+              currentPlayerIndex: nextIdx,
+              turnStartedAt: Date.now(),
+              log: [...(live.log || []).slice(-15), `⏱️ ${timedOutPlayer?.name || 'Player'} timed out — turn passed!`],
+              updatedAt: Date.now(),
+            });
+          });
+        } catch (err) {
+          timeoutClaimRef.current = null;
+          setError('Could not pass the timed-out turn: ' + err.message);
+        }
+      };
+
+      const executeMove = async (roomSnapshot, actorIdx, card, chosenColor = null, swapTargetId = null) => {
+        const { db, doc, runTransaction } = window.__UNO_FIREBASE__;
+        const ref = doc(db, 'uno_rooms', roomCode);
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) throw new Error('Room no longer exists.');
+          const live = snap.data();
+          if (live.status !== 'playing' || live.currentPlayerIndex !== actorIdx) throw new Error('Turn has changed.');
+          const livePlayers = live.players || [];
+          const actorLive = livePlayers[actorIdx];
+          const liveCard = actorLive?.hand?.find((c) => c.id === card.id);
+          const liveTop = live.discardPile?.[live.discardPile.length - 1];
+          if (!actorLive || !liveCard || !isPlayable(liveCard, liveTop, live.currentColor, live.drawStack || 0, live.rules?.stacking)) throw new Error('That card is no longer playable.');
+          // Official UNO timing: declare UNO while holding two cards, before playing down to one.
+          // Bots auto-declare; human players must press UNO first.
+          if (!actorLive.isBot && actorLive.hand.length === 2 && !actorLive.calledUno) {
+            throw new Error('Declare UNO first! Press the UNO button before playing your second-last card.');
+          }
+          if (liveCard.color === 'wild' && !chosenColor) throw new Error('Choose a colour for a Wild card.');
+
+          const players = livePlayers.map((p) => ({ ...p, hand: [...(p.hand || [])] }));
+          const actor = players[actorIdx];
+          actor.hand = actor.hand.filter((c) => c.id !== liveCard.id);
+          if (actor.hand.length === 1 && actor.isBot) actor.calledUno = true;
+          else if (actor.hand.length !== 1) actor.calledUno = false;
+
+          const newColor = liveCard.color === 'wild' ? chosenColor : liveCard.color;
+          let direction = live.direction || 1;
+          let drawStack = live.drawStack || 0;
+          let step = 1;
+          let logMsg = `${actor.name} played ${newColor} ${formatCardValue(liveCard.value)}.`;
+          if (liveCard.value === 'reverse') {
+            if (players.length === 2) { step = 2; logMsg = `⇄ ${actor.name} reversed & skipped!`; }
+            else { direction *= -1; logMsg = `⇄ ${actor.name} reversed direction!`; }
+          } else if (liveCard.value === 'skip') { step = 2; logMsg = `⊘ ${actor.name} skipped next player!`; }
+          else if (liveCard.value === 'draw2') { drawStack += 2; logMsg = `+2! Stack is now +${drawStack}`; }
+          else if (liveCard.value === 'draw4') { drawStack += 4; logMsg = `+4 Wild! Stack is now +${drawStack}`; }
+
+          if (live.rules?.sevenZero) {
+            if (liveCard.value === '7' && swapTargetId) {
+              const target = players.find((p) => p.id === swapTargetId);
+              if (target) { const temp = actor.hand; actor.hand = target.hand; target.hand = temp; logMsg = `7️⃣ ${actor.name} swapped hands with ${target.name}!`; }
+            } else if (liveCard.value === '0') {
+              const hands = players.map((p) => p.hand);
+              const len = players.length;
+              players.forEach((p, i) => { p.hand = hands[(i - direction + len) % len]; });
+              logMsg = `0️⃣ All hands rotated!`;
+            }
+          }
+
+          const discardPile = [...(live.discardPile || []), liveCard];
+          let status = 'playing';
+          let winnerId = null;
+          let finalBlowCard = null;
+          if (actor.hand.length === 0) {
+            status = 'finished'; winnerId = actor.id;
+            finalBlowCard = { ...liveCard, displayColor: newColor, winnerName: actor.name };
+            logMsg = `👑 ${actor.name} dealt the Final Blow!`;
+          }
+          const len = players.length;
+          const nextIdx = (actorIdx + step * direction + len * 2) % len;
+          const nextTurnStartedAt = Date.now();
+          if (actor.hand.length === 1 && !actor.calledUno) actor.unoMissedTurnStartedAt = nextTurnStartedAt;
+          else if (actor.hand.length !== 1) actor.unoMissedTurnStartedAt = null;
+          tx.update(ref, {
+            players, discardPile, currentColor: newColor, direction, drawStack,
+            currentPlayerIndex: nextIdx, turnStartedAt: nextTurnStartedAt, status, winnerId, finalBlowCard,
+            log: [...(live.log || []).slice(-15), logMsg], updatedAt: Date.now(),
+          });
+        });
+        playSound(card.value === 'draw4' || card.value === 'draw2' ? 'slam' : 'play', muted);
+      };
+
+      // 30-second turn timer + host-driven Bot AI
+      useEffect(() => {
+        if (!room || room.status !== 'playing') return;
+        const startedAt = room.turnStartedAt || Date.now();
+        const activePlayer = room.players[room.currentPlayerIndex];
+        const isHost = room.hostId === playerId;
+
+        const tick = () => {
+          const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+          const remaining = Math.max(0, TURN_SECONDS - elapsed);
+          setTimeLeft(remaining);
+          if (remaining === 0 && isHost) {
+            advanceTurnOnTimeout(room);
+          }
+        };
+        tick();
+        const timerId = setInterval(tick, 500);
+
+        let botId = null;
+        if (activePlayer?.isBot && isHost) {
+          botId = setTimeout(async () => {
+            const topCard = room.discardPile[room.discardPile.length - 1];
+            const playableCards = activePlayer.hand.filter((c) =>
+              isPlayable(c, topCard, room.currentColor, room.drawStack, room.rules?.stacking)
+            );
+            if (playableCards.length > 0) {
+              const pick = playableCards[0];
+              const colorCounts = COLORS.map((c) => ({ c, n: activePlayer.hand.filter((x) => x.color === c).length }));
+              colorCounts.sort((a, b) => b.n - a.n);
+              const swapTarget = room.players.find((p) => p.id !== activePlayer.id)?.id || null;
+              await executeMove(room, room.currentPlayerIndex, pick, colorCounts[0].c, swapTarget);
+            } else {
+              const { db, doc, runTransaction } = window.__UNO_FIREBASE__;
+              const ref = doc(db, 'uno_rooms', roomCode);
+              await runTransaction(db, async (tx) => {
+                const snap = await tx.get(ref);
+                if (!snap.exists()) return;
+                const live = snap.data();
+                if (live.status !== 'playing' || live.hostId !== playerId || live.players?.[live.currentPlayerIndex]?.id !== activePlayer.id || live.turnStartedAt !== room.turnStartedAt) return;
+                const drawCount = live.drawStack > 0 ? live.drawStack : 1;
+                const result = drawFromDeck(live.deck, live.discardPile, drawCount);
+                const players = live.players.map((p, i) => i === live.currentPlayerIndex
+                  ? { ...p, hand: [...p.hand, ...result.drawn], calledUno: false, unoMissedTurnStartedAt: null } : { ...p });
+                const nextIdx = (live.currentPlayerIndex + live.direction + players.length) % players.length;
+                tx.update(ref, {
+                  players, deck: result.deck, discardPile: result.discardPile, drawStack: 0,
+                  currentPlayerIndex: nextIdx, turnStartedAt: Date.now(),
+                  log: [...(live.log || []).slice(-15), `${activePlayer.name} drew ${drawCount}.`], updatedAt: Date.now(),
+                });
+              });
+            }
+          }, 1150);
+        }
+
+        return () => {
+          clearInterval(timerId);
+          if (botId) clearTimeout(botId);
+        };
+      }, [room, playerId, roomCode]);
+
+      const createRoom = async () => {
+        if (!fbReady || !playerId) return setError('Firebase sign-in is still loading...');
+        if (!nickname.trim()) return setError('Please enter a nickname first.');
+        setError(''); setLoading(true);
+        localStorage.setItem('uno_nickname', nickname.trim());
+        localStorage.setItem('uno_avatar', avatar);
+        const code = generateCode();
+        const { db, doc, setDoc } = window.__UNO_FIREBASE__;
+        try {
+          await setDoc(doc(db, 'uno_rooms', code), {
+            code, hostId: playerId, status: 'lobby', memberIds: [playerId],
+            players: [{ id: playerId, name: nickname.trim(), avatar, isBot: false, hand: [], calledUno: false, unoMissedTurnStartedAt: null }],
+            rules: { stacking: true, drawUntilPlayable: false, sevenZero: false },
+            deck: [], discardPile: [], currentColor: null, currentPlayerIndex: 0, direction: 1, drawStack: 0,
+            turnStartedAt: Date.now(), finalBlowCard: null, chat: null,
+            log: [`${nickname.trim()} created the room.`], winnerId: null, updatedAt: Date.now(),
+          });
+          localStorage.setItem('uno_room_code', code);
+          setRoomCode(code);
+        } catch (e) { setError('Failed to create room: ' + e.message); }
+        setLoading(false);
+      };
+
+      const joinRoom = async () => {
+        if (!fbReady || !playerId) return setError('Firebase sign-in is still loading...');
+        if (!nickname.trim()) return setError('Please enter a nickname first.');
+        const code = joinCode.trim().toUpperCase();
+        if (code.length !== 5) return setError('Enter a valid 5-character room code.');
+        setError(''); setLoading(true);
+        localStorage.setItem('uno_nickname', nickname.trim());
+        localStorage.setItem('uno_avatar', avatar);
+        const { db, doc, runTransaction } = window.__UNO_FIREBASE__;
+        try {
+          const ref = doc(db, 'uno_rooms', code);
+          await runTransaction(db, async (tx) => {
+            const snap = await tx.get(ref);
+            if (!snap.exists()) throw new Error('Room not found.');
+            const data = snap.data();
+            const players = data.players || [];
+            if (players.some((p) => p.id === playerId)) return;
+            if (data.status !== 'lobby') throw new Error('Game already in progress.');
+            if (players.length >= 4) throw new Error('Room is full.');
+            tx.update(ref, {
+              players: [...players, { id: playerId, name: nickname.trim(), avatar, isBot: false, hand: [], calledUno: false, unoMissedTurnStartedAt: null }],
+              memberIds: [...new Set([...(data.memberIds || []), playerId])],
+              log: [...(data.log || []).slice(-15), `${nickname.trim()} joined the table.`], updatedAt: Date.now(),
+            });
+          });
+          localStorage.setItem('uno_room_code', code);
+          setRoomCode(code);
+        } catch (e) { setError('Failed to join: ' + e.message); }
+        setLoading(false);
+      };
+
+      const addBot = async () => {
+        if (!room || room.hostId !== playerId || room.players.length >= 4) return;
+        const botCount = room.players.filter((p) => p.isBot).length;
+        const profile = BOT_PROFILES[botCount % BOT_PROFILES.length];
+        const botPlayer = {
+          id: `bot_${generateId()}`,
+          name: `${profile.name} ${botCount + 1}`,
+          avatar: profile.avatar,
+          isBot: true,
+          hand: [],
+          calledUno: false,
+          unoMissedTurnStartedAt: null,
+        };
+        const { db, doc, runTransaction } = window.__UNO_FIREBASE__;
+        const ref = doc(db, 'uno_rooms', roomCode);
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) throw new Error('Room no longer exists.');
+          const live = snap.data();
+          if (live.hostId !== playerId || live.status !== 'lobby' || (live.players || []).length >= 4) return;
+          tx.update(ref, {
+            players: [...live.players, botPlayer],
+            log: [...(live.log || []).slice(-15), `🤖 ${botPlayer.name} joined the lobby.`], updatedAt: Date.now(),
+          });
+        });
+      };
+
+      const removePlayer = async (targetId) => {
+        if (!room || room.hostId !== playerId || targetId === playerId) return;
+        const { db, doc, runTransaction } = window.__UNO_FIREBASE__;
+        const ref = doc(db, 'uno_rooms', roomCode);
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) return;
+          const live = snap.data();
+          if (live.hostId !== playerId || live.status !== 'lobby') return;
+          tx.update(ref, {
+            players: (live.players || []).filter((p) => p.id !== targetId),
+            memberIds: (live.memberIds || []).filter((id) => id !== targetId), updatedAt: Date.now(),
+          });
+        });
+      };
+
+      const leaveRoom = async () => {
+        if (!room || !roomCode || !window.__UNO_FIREBASE__) { setRoomCode(null); setRoom(null); return; }
+        try {
+          const { db, doc, runTransaction } = window.__UNO_FIREBASE__;
+          const ref = doc(db, 'uno_rooms', roomCode);
+          await runTransaction(db, async (tx) => {
+            const snap = await tx.get(ref);
+            if (!snap.exists()) return;
+            const live = snap.data();
+            const oldPlayers = live.players || [];
+            const leavingIndex = oldPlayers.findIndex((p) => p.id === playerId);
+            if (leavingIndex < 0) return;
+            const remaining = oldPlayers.filter((p) => p.id !== playerId);
+            if (!remaining.some((p) => !p.isBot)) {
+              tx.update(ref, { status: 'closed', players: [], memberIds: [], updatedAt: Date.now() });
+              return;
+            }
+            let nextIndex = live.currentPlayerIndex || 0;
+            if (leavingIndex < nextIndex) nextIndex -= 1;
+            if (leavingIndex === live.currentPlayerIndex) nextIndex = nextIndex % remaining.length;
+            if (nextIndex >= remaining.length) nextIndex = 0;
+            const nextHost = live.hostId === playerId ? (remaining.find((p) => !p.isBot)?.id || remaining[0].id) : live.hostId;
+            const nextStatus = live.status === 'playing' && remaining.length < 2 ? 'finished' : live.status;
+            tx.update(ref, {
+              players: remaining, memberIds: (live.memberIds || oldPlayers.filter((p) => !p.isBot).map((p) => p.id)).filter((id) => id !== playerId),
+              hostId: nextHost, currentPlayerIndex: nextIndex,
+              status: nextStatus, winnerId: nextStatus === 'finished' && remaining.length === 1 ? remaining[0].id : (live.winnerId || null),
+              turnStartedAt: Date.now(),
+              log: [...(live.log || []).slice(-15), `${oldPlayers[leavingIndex].name || 'A player'} left the room.`], updatedAt: Date.now(),
+            });
+          });
+        } catch (err) { setError('Could not leave room cleanly: ' + err.message); return; }
+        localStorage.removeItem('uno_room_code');
+        setRoomCode(null); setRoom(null);
+      };
+
+      const toggleRule = async (k) => {
+        if (!room || room.hostId !== playerId) return;
+        const { db, doc, runTransaction } = window.__UNO_FIREBASE__;
+        const ref = doc(db, 'uno_rooms', roomCode);
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) return;
+          const live = snap.data();
+          if (live.hostId !== playerId || live.status !== 'lobby') return;
+          tx.update(ref, { rules: { ...(live.rules || {}), [k]: !(live.rules || {})[k] }, updatedAt: Date.now() });
+        });
+      };
+
+      const startGame = async () => {
+        if (!room || room.hostId !== playerId || room.players.length < 2) return;
+        const { db, doc, runTransaction } = window.__UNO_FIREBASE__;
+        const ref = doc(db, 'uno_rooms', roomCode);
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) throw new Error('Room no longer exists.');
+          const live = snap.data();
+          if (live.hostId !== playerId || live.status !== 'lobby' || (live.players || []).length < 2) throw new Error('Room is not ready to start.');
+          const deck = createDeck();
+          const players = live.players.map((p) => ({ ...p, hand: deck.splice(0, 7), calledUno: false, unoMissedTurnStartedAt: null }));
+          const firstIdx = Math.max(0, deck.findIndex((c) => c.color !== 'wild' && /^\d$/.test(c.value)));
+          const [firstCard] = deck.splice(firstIdx, 1);
+          tx.update(ref, {
+            status: 'playing', players, deck, discardPile: [firstCard], currentColor: firstCard.color,
+            currentPlayerIndex: 0, direction: 1, drawStack: 0, winnerId: null, finalBlowCard: null,
+            turnStartedAt: Date.now(),
+            log: [`Game started! First card is ${firstCard.color} ${formatCardValue(firstCard.value)}.`], updatedAt: Date.now(),
+          });
+        });
+        playSound('play', muted);
+      };
+
+      const handlePlayCard = async (card, chosenColor = null, swapTargetId = null) => {
+        if (movePendingRef.current || !room || room.status !== 'playing') return;
+        const myIdx = room.players.findIndex((p) => p.id === playerId);
+        if (myIdx !== room.currentPlayerIndex) return;
+        const topCard = room.discardPile[room.discardPile.length - 1];
+        if (!isPlayable(card, topCard, room.currentColor, room.drawStack, room.rules?.stacking)) return;
+        if (card.color === 'wild' && !chosenColor) return setPendingWildCard(card);
+        if (room.rules?.sevenZero && card.value === '7' && !swapTargetId && room.players.length > 1 && room.players[myIdx].hand.length > 1) {
+          setPendingSevenCard(card); return setSwapTargetModal(true);
+        }
+        setPendingWildCard(null); setPendingSevenCard(null); setSwapTargetModal(false);
+        movePendingRef.current = true;
+        try { await executeMove(room, myIdx, card, chosenColor, swapTargetId); }
+        finally { movePendingRef.current = false; }
+      };
+
+      const handleDrawCard = async () => {
+        if (movePendingRef.current || !room || room.status !== 'playing') return;
+        const myIdx = room.players.findIndex((p) => p.id === playerId);
+        if (myIdx !== room.currentPlayerIndex) return;
+        movePendingRef.current = true;
+        try {
+          const { db, doc, runTransaction } = window.__UNO_FIREBASE__;
+          const ref = doc(db, 'uno_rooms', roomCode);
+          await runTransaction(db, async (tx) => {
+            const snap = await tx.get(ref);
+            if (!snap.exists()) throw new Error('Room no longer exists.');
+            const live = snap.data();
+            if (live.status !== 'playing' || live.currentPlayerIndex !== myIdx) throw new Error('Turn has changed.');
+            let deck = [...(live.deck || [])];
+            let discardPile = [...(live.discardPile || [])];
+            const players = live.players.map((p) => ({ ...p, hand: [...(p.hand || [])] }));
+            const me = players[myIdx];
+            const top = discardPile[discardPile.length - 1];
+            const drawCount = live.drawStack > 0 ? live.drawStack : 1;
+            let drawn = [];
+            if (live.drawStack > 0 || !live.rules?.drawUntilPlayable) {
+              const result = drawFromDeck(deck, discardPile, drawCount);
+              drawn = result.drawn; deck = result.deck; discardPile = result.discardPile;
+            } else {
+              // Draw one at a time until a playable card is found or the deck is exhausted.
+              let foundPlayable = false;
+              while (!foundPlayable) {
+                const result = drawFromDeck(deck, discardPile, 1);
+                deck = result.deck; discardPile = result.discardPile;
+                if (!result.drawn.length) break;
+                const next = result.drawn[0]; drawn.push(next);
+                foundPlayable = isPlayable(next, top, live.currentColor, 0, false);
+              }
+            }
+            me.hand.push(...drawn);
+            me.calledUno = false; me.unoMissedTurnStartedAt = null;
+            const nextIdx = live.drawStack > 0 || !live.rules?.drawUntilPlayable || !drawn.some((c) => isPlayable(c, top, live.currentColor, 0, false))
+              ? (myIdx + live.direction + players.length) % players.length : myIdx;
+            const logMsg = live.rules?.drawUntilPlayable && live.drawStack === 0
+              ? `${me.name} drew ${drawn.length} card${drawn.length === 1 ? '' : 's'} until playable.`
+              : `${me.name} drew ${drawn.length} card${drawn.length === 1 ? '' : 's'}.`;
+            tx.update(ref, {
+              players, deck, discardPile, drawStack: 0, currentPlayerIndex: nextIdx,
+              turnStartedAt: Date.now(), log: [...(live.log || []).slice(-15), logMsg], updatedAt: Date.now(),
+            });
+          });
+          playSound('draw', muted);
+        } catch (err) { setError('Could not draw cards: ' + err.message); }
+        finally { movePendingRef.current = false; }
+      };
+
+      const handleCallUno = async () => {
+        if (!room || room.status !== 'playing') return;
+        const myIdx = room.players.findIndex((p) => p.id === playerId);
+        if (myIdx === -1 || ![1, 2].includes(room.players[myIdx].hand.length) || room.players[myIdx].calledUno) return;
+        const { db, doc, runTransaction } = window.__UNO_FIREBASE__;
+        const ref = doc(db, 'uno_rooms', roomCode);
+        try {
+          await runTransaction(db, async (tx) => {
+            const snap = await tx.get(ref);
+            if (!snap.exists()) return;
+            const live = snap.data();
+            const players = live.players.map((p) => ({ ...p }));
+            const me = players.find((p) => p.id === playerId);
+            if (live.status !== 'playing' || live.currentPlayerIndex !== myIdx || !me || me.hand.length !== 2 || me.calledUno) return;
+            me.calledUno = true; me.unoMissedTurnStartedAt = null;
+            tx.update(ref, { players, log: [...(live.log || []).slice(-15), `🔥 ${me.name} shouted UNO!`], updatedAt: Date.now() });
+          });
+          playSound('uno', muted);
+        } catch (err) { setError('UNO call failed: ' + err.message); }
+      };
+
+      const handleCatchUno = async (targetId) => {
+        if (!room || !roomCode) return;
+        const { db, doc, runTransaction } = window.__UNO_FIREBASE__;
+        const ref = doc(db, 'uno_rooms', roomCode);
+        try {
+          await runTransaction(db, async (tx) => {
+            const snap = await tx.get(ref);
+            if (!snap.exists()) return;
+            const live = snap.data();
+            const players = live.players.map((p) => ({ ...p, hand: [...(p.hand || [])] }));
+            const target = players.find((p) => p.id === targetId);
+            const catcher = players.find((p) => p.id === playerId);
+            if (live.status !== 'playing' || !target || !catcher || target.hand.length !== 1 || target.calledUno || catcher.id === target.id || !target.unoMissedTurnStartedAt || target.unoMissedTurnStartedAt !== live.turnStartedAt) return;
+            const result = drawFromDeck(live.deck, live.discardPile, 2);
+            target.hand.push(...result.drawn);
+            target.calledUno = false; target.unoMissedTurnStartedAt = null;
+            tx.update(ref, {
+              players, deck: result.deck, discardPile: result.discardPile,
+              log: [...(live.log || []).slice(-15), `🚨 ${catcher.name} caught ${target.name}! (+2)`], updatedAt: Date.now(),
+            });
+          });
+          playSound('draw', muted);
+        } catch (err) { setError('UNO catch failed: ' + err.message); }
+      };
+
+      const sendChatPhrase = async (text) => {
+        setChatOpen(false);
+        setBubbles((prev) => ({ ...prev, [playerId]: { id: Date.now(), text } }));
+        if (!roomCode || !window.__UNO_FIREBASE__) return;
+        const { db, doc, updateDoc } = window.__UNO_FIREBASE__;
+        await updateDoc(doc(db, 'uno_rooms', roomCode), {
+          chat: { id: Date.now(), senderId: playerId, text },
+        });
+      };
+
+      const triggerReaction = (label) => {
+        const item = { id: Date.now() + Math.random(), label, left: `${15 + Math.random() * 70}%` };
+        setReactions((prev) => [...prev.slice(-10), item]);
+        setTimeout(() => setReactions((prev) => prev.filter((r) => r.id !== item.id)), 2200);
+      };
+
+      const copyInviteLink = () => {
+        const url = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+        navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      };
+
+      // --- LOGIN ---
+      if (!roomCode || !room) {
+        return (
+          <div className="min-h-screen royal-home text-white flex items-center justify-center p-4">
+            <div className="royal-panel max-w-md w-full rounded-[30px] p-7 shadow-2xl backdrop-blur-xl">
+              <div className="text-center mb-6">
+                <div className="relative inline-flex items-center justify-center mb-3">
+                  <div className="absolute w-24 h-24 rounded-full bg-amber-400/20 blur-xl pointer-events-none" />
+                  <RoyalAvatar avatarId={avatar} size="xl" />
+                </div>
+                <h1 className="text-4xl font-black tracking-tight royal-title">UNO Royal</h1>
+                <p className="text-slate-400 text-sm mt-1">Premium Royal Cards • Friends & Bots • 30s Turns</p>
+              </div>
+              {error && <div className="mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-sm">⚠️ {error}</div>}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Your Nickname</label>
+                  <input
+                    type="text" maxLength={14} value={nickname} onChange={(e) => setNickname(e.target.value)}
+                    placeholder="Enter nickname..."
+                    className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                    Royal Avatar ({AVATAR_MAP[avatar]?.label || 'Custom'})
+                  </label>
+                  <div className="grid grid-cols-5 gap-2.5 justify-items-center royal-avatar-grid">
+                    {AVATARS.map((av) => (
+                      <button
+                        key={av.id} type="button"
+                        onClick={() => { setAvatar(av.id); localStorage.setItem('uno_avatar', av.id); }}
+                        className={`royal-avatar-pick p-1.5 rounded-2xl transition ${avatar === av.id ? 'selected scale-105' : 'opacity-85 hover:opacity-100 hover:scale-105'}`}
+                      >
+                        <RoyalAvatar avatarId={av.id} size="md" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <button
+                  onClick={createRoom} disabled={loading}
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-red-600 via-amber-500 to-red-600 font-black text-white shadow-lg transition hover:brightness-110 disabled:opacity-50"
+                >
+                  ＋ Create New Room
+                </button>
+                <div className="relative flex items-center py-0.5">
+                  <div className="flex-grow border-t border-slate-800"></div>
+                  <span className="flex-shrink mx-3 text-xs text-slate-500 uppercase">or join with code</span>
+                  <div className="flex-grow border-t border-slate-800"></div>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text" maxLength={5} value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                    placeholder="ABCDE"
+                    className="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-blue-400 focus:outline-none text-white text-center font-mono tracking-widest uppercase"
+                  />
+                  <button onClick={joinRoom} disabled={loading} className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold transition disabled:opacity-50">
+                    Join
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // --- LOBBY ---
+      if (room.status === 'lobby') {
+        const isHost = room.hostId === playerId;
+        return (
+          <div className="min-h-screen royal-home text-white flex items-center justify-center p-4">
+            <div className="max-w-lg w-full bg-slate-900/95 border border-slate-800 rounded-3xl p-7 shadow-2xl">
+              <div className="flex items-center justify-between mb-5 gap-3">
+                <div>
+                  <h2 className="text-xl font-bold">👥 Lobby ({room.players.length}/4)</h2>
+                  <p className="text-xs text-slate-400">Code: <span className="font-mono text-amber-400 font-bold">{roomCode}</span></p>
+                </div>
+                <div className="flex gap-2">
+                  {isHost && room.players.length < 4 && (
+                    <button onClick={addBot} className="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-xs font-bold text-cyan-200 transition">
+                      + Add Bot
+                    </button>
+                  )}
+                  <button onClick={copyInviteLink} className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-400 transition">
+                    {copied ? 'Copied ✓' : 'Invite Link'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 mb-5">
+                {[0, 1, 2, 3].map((slot) => {
+                  const p = room.players[slot];
+                  return (
+                    <div key={slot} className={`p-3.5 rounded-2xl border flex items-center justify-between gap-2 ${p ? 'bg-slate-800/80 border-slate-700' : 'bg-slate-950/50 border-dashed border-slate-800'}`}>
+                      {p ? (
+                        <>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <RoyalAvatar avatarId={p.avatar} size="md" />
+                            <div className="min-w-0">
+                              <div className="font-bold text-sm truncate">{p.name} {p.id === room.hostId && '👑'}</div>
+                              <div className="text-[11px] text-emerald-400">{p.isBot ? 'AI Bot Ready' : 'Ready'}</div>
+                            </div>
+                          </div>
+                          {isHost && p.id !== playerId && (
+                            <button onClick={() => removePlayer(p.id)} className="text-xs text-slate-400 hover:text-red-400 px-1.5">✕</button>
+                          )}
+                        </>
+                      ) : <span className="text-sm text-slate-600 mx-auto">Empty Seat</span>}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 mb-5 space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">✨ House Rules (30s Turn Timer Active)</h3>
+                {[
+                  { key: 'stacking', label: 'Stacking (+2 & +4)', desc: 'Pass draw penalties to the next player' },
+                  { key: 'drawUntilPlayable', label: 'Draw Until Playable', desc: 'Keep drawing until you get a match' },
+                  { key: 'sevenZero', label: '7-0 Card Swap', desc: '7 swaps hands; 0 rotates all hands' },
+                ].map((rule) => (
+                  <label key={rule.key} className="flex items-center justify-between cursor-pointer">
+                    <div>
+                      <div className="text-sm font-semibold">{rule.label}</div>
+                      <div className="text-xs text-slate-500">{rule.desc}</div>
+                    </div>
+                    <input type="checkbox" disabled={!isHost} checked={!!room.rules?.[rule.key]} onChange={() => toggleRule(rule.key)} className="w-5 h-5 accent-amber-400 rounded cursor-pointer disabled:opacity-50" />
+                  </label>
+                ))}
+              </div>
+
+              <div className="flex gap-3">
+                <button onClick={leaveRoom} className="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">Leave</button>
+                {isHost ? (
+                  <button onClick={startGame} disabled={room.players.length < 2} className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold transition disabled:opacity-40">
+                    ▶ Start Game ({room.players.length < 2 ? 'Need 2+ or Bot' : 'Go!'})
+                  </button>
+                ) : <div className="flex-1 py-3 rounded-xl bg-slate-800 text-slate-400 text-center text-sm font-medium">Waiting for host...</div>}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // --- TABLETOP ---
+      const myIdx = room.players.findIndex((p) => p.id === playerId);
+      const me = room.players[myIdx] || room.players[0];
+      const isMyTurn = room.currentPlayerIndex === myIdx && room.status === 'playing';
+      const topCard = room.discardPile[room.discardPile.length - 1];
+      const colorStyle = COLOR_STYLES[room.currentColor || 'wild'];
+      const themeStyle = THEMES[theme] || THEMES.royal;
+
+      const oppSeats = [];
+      for (let i = 1; i < room.players.length; i++) {
+        const oppIdx = (myIdx + i) % room.players.length;
+        oppSeats.push({ ...room.players[oppIdx], seatIdx: oppIdx });
+      }
+      const leftOpp = oppSeats.length === 3 ? oppSeats[0] : oppSeats.length === 2 ? oppSeats[0] : null;
+      const topOpp = oppSeats.length === 3 ? oppSeats[1] : oppSeats.length === 1 ? oppSeats[0] : null;
+      const rightOpp = oppSeats.length === 3 ? oppSeats[2] : oppSeats.length === 2 ? oppSeats[1] : null;
+      const displayedHand = autoSort ? sortHandCards(me.hand) : me.hand;
+
+      const standings = [...room.players].sort((a, b) => {
+        if (a.id === room.winnerId) return -1;
+        if (b.id === room.winnerId) return 1;
+        return a.hand.length - b.hand.length;
+      });
+      const winner = standings[0];
+
+      return (
+        <div className={`min-h-screen ${themeStyle.bg} text-white flex flex-col justify-between p-2.5 sm:p-4 select-none overflow-hidden relative ${shakeTable ? 'shake-hit' : ''}`}>
+          {toast && (
+            <div key={toast.id} className="toast-anim fixed top-20 left-1/2 z-50 px-5 py-2.5 rounded-full bg-slate-900/95 border border-amber-400/70 text-amber-300 font-extrabold text-sm shadow-2xl whitespace-nowrap pointer-events-none">
+              {toast.text}
+            </div>
+          )}
+
+          {/* Top Bar */}
+          <div className="flex items-center justify-between max-w-6xl w-full mx-auto z-20 flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <button onClick={copyInviteLink} className="px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700 text-xs font-mono tracking-wider text-amber-400 hover:bg-slate-800">
+                {roomCode} • {copied ? 'Copied!' : 'Invite'}
+              </button>
+              <span className="text-xs text-slate-200 bg-slate-900/70 px-2.5 py-1 rounded-lg border border-slate-700/80 font-mono">
+                ⏱ {timeLeft}s
+              </span>
+              <span className="hidden sm:inline-flex items-center text-xs text-slate-300 bg-slate-900/60 px-2.5 py-1 rounded-lg border border-slate-800">
+                {room.direction === 1 ? '↻ CW' : '↺ CCW'}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <select
+                value={theme} onChange={(e) => setTheme(e.target.value)}
+                className="px-2 py-1.5 rounded-lg bg-slate-900/85 border border-slate-700 text-xs text-amber-200 focus:outline-none"
+              >
+                {Object.entries(THEMES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+              </select>
+              <button onClick={() => setAutoSort(!autoSort)} className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${autoSort ? 'bg-amber-400/20 border-amber-400/60 text-amber-300' : 'bg-slate-900/80 border-slate-700 text-slate-400'}`}>
+                Sort
+              </button>
+              <button onClick={() => setMuted(!muted)} className="px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700 text-sm">
+                {muted ? '🔇' : '🔊'}
+              </button>
+              <button onClick={leaveRoom} className="px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700 text-xs">
+                Exit
+              </button>
+            </div>
+          </div>
+
+          {/* Top Seat */}
+          <div className="flex justify-center min-h-[86px] items-center z-10 mt-1">
+            {topOpp && (
+              <OpponentSeat
+                opp={topOpp} isTurn={room.currentPlayerIndex === topOpp.seatIdx && room.status === 'playing'}
+                timeLeft={timeLeft} bubble={bubbles[topOpp.id]} onCatch={handleCatchUno} position="top"
+                turnStartedAt={room.turnStartedAt}
+              />
+            )}
+          </div>
+
+          {/* Arena */}
+          <div className="flex items-center justify-between max-w-6xl w-full mx-auto my-2 gap-1 sm:gap-4 z-10 table-perspective">
+            <div className="w-28 sm:w-40 flex justify-start">
+              {leftOpp && (
+                <OpponentSeat
+                  opp={leftOpp} isTurn={room.currentPlayerIndex === leftOpp.seatIdx && room.status === 'playing'}
+                  timeLeft={timeLeft} bubble={bubbles[leftOpp.id]} onCatch={handleCatchUno} position="side"
+                  turnStartedAt={room.turnStartedAt}
+                />
+              )}
+            </div>
+
+            <div className="flex flex-col items-center justify-center relative">
+              <div className={`relative w-[232px] h-[232px] sm:w-[305px] sm:h-[305px] rounded-full border-4 ${themeStyle.rail} bg-black/25 flex items-center justify-center transition-all duration-300 ${colorStyle.glow} ${isDraggingCard ? 'ring-4 ring-emerald-300 scale-[1.03]' : ''}`}>
+                <svg viewBox="0 0 200 200" className={`absolute inset-0 w-full h-full pointer-events-none ${room.direction === 1 ? 'orbit-cw' : 'orbit-ccw'}`}>
+                  <circle cx="100" cy="100" r="92" fill="none" stroke={colorStyle.hex} strokeWidth="3.5" strokeDasharray="18 14" strokeOpacity="0.88" />
+                </svg>
+
+                <div className="relative z-10 flex items-center gap-3 sm:gap-6">
+                  <button onClick={handleDrawCard} disabled={!isMyTurn} className={`flex flex-col items-center transition ${isMyTurn ? 'hover:-translate-y-1.5 cursor-pointer' : 'opacity-70 cursor-not-allowed'}`}>
+                    <CardBack className="w-20 h-28 sm:w-24 sm:h-36" />
+                    <span className="text-[9px] sm:text-[10px] font-black text-amber-300 mt-1.5 tracking-wide">
+                      {room.drawStack > 0 && isMyTurn ? `DRAW +${room.drawStack}` : 'DRAW'}
+                    </span>
+                  </button>
+
+                  {topCard && (
+                    <div key={discardAnimKey} className="relative discard-land">
+                      <span className="discard-ring absolute inset-0 rounded-2xl border-2 pointer-events-none" style={{ borderColor: colorStyle.hex }} />
+                      <UnoCard card={topCard} displayColor={room.currentColor} size="lg" />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-2 text-center">
+                <div className="text-xs sm:text-sm font-extrabold tracking-wide px-4 py-1 rounded-full bg-slate-900/85 border border-slate-700/80 inline-block">
+                  {isDraggingCard ? (
+                    <span className="text-emerald-300">Release on table to launch!</span>
+                  ) : isMyTurn ? (
+                    <span className="text-amber-400">Your Turn • Tap or Swipe ({timeLeft}s)</span>
+                  ) : (
+                    <span className="text-slate-300">{room.players[room.currentPlayerIndex]?.name}'s turn ({timeLeft}s)</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="w-28 sm:w-40 flex justify-end">
+              {rightOpp && (
+                <OpponentSeat
+                  opp={rightOpp} isTurn={room.currentPlayerIndex === rightOpp.seatIdx && room.status === 'playing'}
+                  timeLeft={timeLeft} bubble={bubbles[rightOpp.id]} onCatch={handleCatchUno} position="side"
+                  turnStartedAt={room.turnStartedAt}
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Flying Drafts */}
+          {flyingDrafts.length > 0 && (
+            <div className="fixed inset-x-0 bottom-36 flex justify-center items-center pointer-events-none z-40">
+              {flyingDrafts.map((d) => (
+                <div key={d.key} className="draw-fly-in mx-1" style={{ '--from-x': `${-d.offsetX * 1.6}px`, '--from-y': '-240px', animationDelay: `${d.delay}ms` }}>
+                  <CardBack className="w-14 h-20 sm:w-16 sm:h-24" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Local Hand + Quick Chat + Always-Visible Wavy UNO */}
+          <div className="max-w-5xl w-full mx-auto z-20 relative">
+            {bubbles[playerId] && (
+              <div key={bubbles[playerId].id} className="bubble-pop -top-8 left-24 absolute z-40 px-3 py-1 rounded-full bg-white text-slate-950 font-black text-xs shadow-xl border-2 border-amber-400">
+                {bubbles[playerId].text}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between mb-1 px-2 gap-2">
+              <div className={`flex items-center gap-2 pr-3 pl-1 py-1 rounded-full border transition-all duration-300 ${isMyTurn ? 'bg-amber-400/15 border-amber-300 shadow-[0_0_20px_rgba(251,191,36,.28)]' : 'bg-slate-900/80 border-slate-800'}`}>
+                <RoyalAvatar avatarId={me.avatar} size="sm" />
+                <span className="font-bold text-xs sm:text-sm">{me.name}</span>
+                {isMyTurn && <span className="text-[9px] font-black tracking-widest text-amber-200 bg-amber-500/20 border border-amber-300/50 rounded-full px-2 py-1 shadow-[0_0_14px_rgba(251,191,36,.35)] animate-pulse">YOUR TURN</span>}
+                <span className="text-xs text-slate-400">({me.hand.length})</span>
+              </div>
+
+              <div className="flex items-center gap-2 relative">
+                <button
+                  type="button" onClick={() => setChatOpen(!chatOpen)}
+                  className="px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-200"
+                >
+                  💬 Chat
+                </button>
+                {chatOpen && (
+                  <div className="absolute bottom-11 right-0 w-44 bg-slate-900 border border-amber-400/50 rounded-2xl p-1.5 shadow-2xl z-50 space-y-1">
+                    {CHAT_PHRASES.map((phrase) => (
+                      <button
+                        key={phrase} type="button" onClick={() => sendChatPhrase(phrase)}
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-slate-800 text-white"
+                      >
+                        {phrase}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="flex flex-col items-center gap-0.5"><UnoWaveButton count={isMyTurn ? me.hand.length : 0} calledUno={!!me.calledUno} onClick={handleCallUno} />{isMyTurn && me.hand.length === 2 && !me.calledUno && <span className="text-[8px] font-black tracking-wider text-amber-300">CALL BEFORE PLAYING</span>}</div>
+              </div>
+            </div>
+
+            <div className="hand-scroll flex items-end justify-center -space-x-3 sm:-space-x-4 overflow-x-auto pt-8 pb-3 px-4 min-h-[150px] sm:min-h-[180px]">
+              {displayedHand.map((card, idx) => {
+                const playable = isMyTurn && isPlayable(card, topCard, room.currentColor, room.drawStack, room.rules?.stacking);
+                const center = (displayedHand.length - 1) / 2;
+                const arcTilt = displayedHand.length > 1 ? (idx - center) * 2.4 : 0;
+                return (
+                  <UnoCard
+                    key={card.id} card={card} size="md"
+                    playable={playable} dimmed={isMyTurn && !playable}
+                    isNewlyDrawn={newlyDrawnIds.includes(card.id)} drawIndex={idx}
+                    tiltAngle={arcTilt}
+                    onClick={playable ? (c) => handlePlayCard(c) : undefined}
+                    onSwipePlay={playable ? (c) => handlePlayCard(c) : undefined}
+                    onDragStateChange={setIsDraggingCard}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Wild Picker */}
+          {pendingWildCard && (
+            <div className="royal-modal-backdrop fixed inset-0 flex items-center justify-center z-[2000] p-4">
+              <div className="royal-wild-panel royal-wild-premium relative w-full max-w-sm overflow-hidden rounded-[30px] p-6 sm:p-7 text-center">
+                <div className="royal-modal-crown">♛</div>
+                <div className="text-[10px] font-black uppercase tracking-[.35em] text-amber-200/75 mb-2">THE ROYAL DECREE</div>
+                <h3 className="text-3xl font-black tracking-tight royal-title mb-1">Choose Your Realm</h3>
+                <p className="text-xs text-slate-300 mb-5">Crown the colour that rules the next turn.</p>
+                <div className="royal-decree-divider"><span>✦ SELECT A SUIT ✦</span></div>
+                <div className="grid grid-cols-2 gap-3">
+                  {COLORS.map((c) => (
+                    <button key={c} onClick={() => handlePlayCard(pendingWildCard, c)} className={`royal-colour-choice royal-choice-${c} royal-choice-premium h-28 rounded-2xl font-black uppercase text-white shadow-xl transition duration-150 hover:-translate-y-1 hover:scale-[1.04] border border-white/35`}>
+                      <span className="text-3xl block mb-1 drop-shadow-lg">{({red:'♦',blue:'♠',green:'♣',yellow:'★'})[c]}</span><span className="tracking-[.2em] text-xs">{c}</span><span className="text-[8px] tracking-[.22em] opacity-75 mt-1 block">CROWN THIS COLOUR</span>
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => setPendingWildCard(null)} className="mt-5 px-5 py-2 rounded-full text-xs font-bold text-amber-100/70 hover:text-white border border-amber-300/20 hover:border-amber-300/60">Cancel decree</button>
+              </div>
+            </div>
+          )}
+
+          {/* 7-Swap Modal */}
+          {swapTargetModal && pendingSevenCard && (
+            <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+              <div className="bg-slate-900 border border-slate-700 rounded-3xl p-6 text-center shadow-2xl max-w-xs w-full">
+                <h3 className="text-lg font-bold mb-4">Swap Hands With:</h3>
+                <div className="space-y-2">
+                  {oppSeats.map((opp) => (
+                    <button key={opp.id} onClick={() => handlePlayCard(pendingSevenCard, null, opp.id)} className="w-full p-3 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-between font-bold">
+                      <span className="flex items-center gap-2"><RoyalAvatar avatarId={opp.avatar} size="sm" /> {opp.name}</span>
+                      <span className="text-xs text-slate-400">{opp.hand.length} cards</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PARTY PODIUM + FINAL BLOW RESULT SCREEN */}
+          {room.status === 'finished' && winner && (
+            <div className="fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center z-50 p-4">
+              <ConfettiShower />
+              {reactions.map((r) => (
+                <div key={r.id} className="toast-anim fixed bottom-28 z-50 px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 font-black text-sm shadow-xl" style={{ left: r.left }}>
+                  {r.label}
+                </div>
+              ))}
+
+              <div className="relative max-w-md w-full bg-gradient-to-b from-slate-900 via-slate-950 to-black border-2 border-amber-400/70 rounded-3xl p-6 text-center shadow-[0_0_80px_rgba(250,204,21,0.3)] overflow-hidden z-50">
+                <div
+                  className="spotlight-rays absolute top-1/2 left-1/2 w-[520px] h-[520px] opacity-20 pointer-events-none"
+                  style={{ background: 'conic-gradient(from 0deg, transparent, #facc15 15deg, transparent 35deg, #f43f5e 60deg, transparent 90deg, #38bdf8 120deg, transparent 160deg)' }}
+                />
+
+                <div className="relative z-10">
+                  <div className="crown-drop text-4xl mb-1">👑</div>
+                  <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200">
+                    {winner.name} Rules!
+                  </h2>
+                  <p className="text-xs uppercase tracking-widest text-amber-300/80 font-bold mt-0.5 mb-4">
+                    Royal Champion • Table Cleared
+                  </p>
+
+                  {/* Final Blow Replay Card */}
+                  {room.finalBlowCard && (
+                    <div className="mb-4 p-3 rounded-2xl bg-slate-900/90 border border-amber-400/40 flex items-center justify-center gap-4">
+                      <UnoCard card={room.finalBlowCard} displayColor={room.finalBlowCard.displayColor} size="md" />
+                      <div className="text-left">
+                        <div className="text-[10px] uppercase tracking-widest text-amber-300 font-black">Final Blow</div>
+                        <div className="text-sm font-bold text-white">
+                          {room.finalBlowCard.displayColor.toUpperCase()} {formatCardValue(room.finalBlowCard.value)}
+                        </div>
+                        <div className="text-xs text-slate-400 mt-0.5">Match Summary: {winner.name} #1</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Podium Standings */}
+                  <div className="space-y-2 mb-4 text-left">
+                    {standings.map((p, idx) => (
+                      <div
+                        key={p.id}
+                        className={`flex items-center justify-between px-3.5 py-2 rounded-xl border ${
+                          idx === 0 ? 'bg-amber-400/20 border-amber-300' : 'bg-slate-900/85 border-slate-800'
+                        }`}
+                      >
+                        <span className="font-bold text-sm flex items-center gap-2">
+                          <span className="w-5 text-center">{idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '4'}</span>
+                          <RoyalAvatar avatarId={p.avatar} size="sm" />
+                          <span>{p.name}</span>
+                        </span>
+                        <span className="text-xs font-extrabold text-amber-300">
+                          {idx === 0 ? 'WINNER' : `${p.hand.length} left`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Quick Party Reactions */}
+                  <div className="flex flex-wrap justify-center gap-1.5 mb-4">
+                    {REACTION_EMOJIS.map((rx) => (
+                      <button
+                        key={rx} type="button" onClick={() => triggerReaction(rx)}
+                        className="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-xs font-black transition"
+                      >
+                        {rx}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(`UNO Royal (${roomCode}): ${winner.name} won with Final Blow ${formatCardValue(room.finalBlowCard?.value || '')}!`);
+                        triggerReaction('COPIED!');
+                      }}
+                      className="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300"
+                    >
+                      Share
+                    </button>
+                    {room.hostId === playerId ? (
+                      <button onClick={startGame} className="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 font-black text-slate-950 transition">
+                        ⚡ Run It Back
+                      </button>
+                    ) : <div className="flex-1 py-3 rounded-xl bg-slate-800 text-slate-400 text-sm font-medium">Waiting for host...</div>}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
